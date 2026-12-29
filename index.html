@@ -1,0 +1,986 @@
+```html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Duba Nova — Yapay Zeka Asistanı</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Outfit (Başlıklar), Plus Jakarta Sans (Sohbet/Giriş), Space Grotesk (Butonlar/Etiketler) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Marked.js: Markdown yanıtları temiz biçimlendirmek için -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Outfit"', 'sans-serif'],
+            ui: ['"Space Grotesk"', 'sans-serif'],
+          },
+          colors: {
+            duba: {
+              gold: '#D4A017',
+              goldLight: '#FACC15',
+              goldDark: '#A67800',
+              purple: '#7E007E',
+              purpleLight: '#A824A8',
+              purpleDeep: '#4B004B',
+              bg: '#0C0A11',
+              surface: '#15121E',
+              surfaceHover: '#1E1A2B',
+              border: '#2A233A'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Genel düzen ve yatay kaydırma koruması */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #0C0A11;
+      color: #F4F2F8;
+      font-weight: 500;
+      overscroll-behavior-y: none;
+    }
+
+    /* Özel kaydırma çubuğu */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(168, 36, 168, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 160, 23, 0.65);
+    }
+
+    /* Mesaj giriş animasyonu */
+    @keyframes msgFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-msg {
+      animation: msgFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Yazıyor (typing) animasyonu */
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-5px); opacity: 1; }
+    }
+    .typing-dot:nth-child(1) { animation: bounceDot 1.3s infinite 0s; }
+    .typing-dot:nth-child(2) { animation: bounceDot 1.3s infinite 0.18s; }
+    .typing-dot:nth-child(3) { animation: bounceDot 1.3s infinite 0.36s; }
+
+    /* Markdown içerik stilleri ve taşma koruması */
+    .markdown-body {
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .markdown-body p {
+      margin-bottom: 0.55rem;
+      line-height: 1.6;
+    }
+    .markdown-body p:last-child {
+      margin-bottom: 0;
+    }
+    .markdown-body strong {
+      color: #FACC15;
+      font-weight: 600;
+    }
+    .markdown-body ul, .markdown-body ol {
+      margin: 0.45rem 0 0.65rem 1.15rem;
+    }
+    .markdown-body ul {
+      list-style-type: disc;
+    }
+    .markdown-body ol {
+      list-style-type: decimal;
+    }
+    .markdown-body li {
+      margin-bottom: 0.25rem;
+      line-height: 1.5;
+    }
+    .markdown-body code {
+      background-color: rgba(126, 0, 126, 0.25);
+      border: 1px solid rgba(168, 36, 168, 0.35);
+      color: #FDE047;
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.375rem;
+      font-size: 0.875em;
+      word-break: break-all;
+    }
+    .markdown-body pre {
+      background-color: #09070D;
+      border: 1px solid #2A233A;
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      overflow-x: auto;
+      max-width: 100%;
+      margin: 0.55rem 0;
+    }
+    .markdown-body pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #E6E1F0;
+      word-break: normal;
+    }
+    .markdown-body table {
+      display: block;
+      width: 100%;
+      overflow-x: auto;
+      border-collapse: collapse;
+      margin: 0.55rem 0;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid #2A233A;
+      padding: 0.4rem 0.6rem;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-top: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+
+    /* Hazır soru çipleri yatay kaydırma gizleme ve yumuşak açılış/kapanış */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    #presetQuestionsWrapper {
+      max-height: 44px;
+      opacity: 1;
+      margin-bottom: 0.45rem;
+      overflow: hidden;
+      transition: max-height 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.2s ease,
+                  margin-bottom 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #presetQuestionsWrapper.preset-hidden {
+      max-height: 0;
+      opacity: 0;
+      margin-bottom: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-full flex flex-col overflow-hidden selection:bg-duba-purple selection:text-white">
+
+  <!-- ÜST BAŞLIK ÇUBUĞU (HEADER) -->
+  <header class="relative z-20 shrink-0 w-full bg-duba-bg/95 backdrop-blur-md border-b border-duba-border/70 px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5">
+    <div class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-5">
+      
+      <!-- Sol: Özel Duba Nova Logosu ve Başlık -->
+      <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+        <!-- SVG Logo Kutusu: Uzun sol kollu mor yıldız + sol kol üzerinde altın trafik konisi -->
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#1E172E] to-[#120D1D] border border-duba-purpleLight/40 flex items-center justify-center p-1.5 shadow-lg shadow-duba-purple/20 shrink-0">
+          <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible" aria-label="Duba Nova İkonu">
+            <!-- Uzun sol kollu mor 4 köşeli yıldız -->
+            <path d="M 125 22 Q 132 76 196 86 Q 132 96 125 154 Q 118 96 14 86 Q 118 76 125 22 Z" 
+                  fill="none" stroke="#8E008E" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- Sol uzun kol üzerinde altın-beyaz şeritli trafik konisi -->
+            <g transform="rotate(-4.5, 62, 78)">
+              <path d="M 55 24 Q 60 18 65 24 L 71 42 L 49 42 Z" fill="#C48B00" />
+              <polygon points="49,42 71,42 76,61 44,61" fill="#F0F0F0" />
+              <polygon points="44,61 76,61 82,81 38,81" fill="#C48B00" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-duba-goldLight bg-clip-text text-transparent truncate">
+              Duba Nova
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full font-ui text-[10px] font-bold uppercase tracking-wider bg-duba-gold/15 text-duba-goldLight border border-duba-gold/30 shrink-0">
+              A.D.C. AI
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs font-medium text-gray-400 truncate mt-0.5">
+            Sınırsız &amp; Kesin Doğru Yapay Zeka Asistanı
+          </p>
+        </div>
+      </div>
+
+      <!-- Orta (Masaüstü): Mod Seçici (Hızlı / Normal / Detaylı) -->
+      <div class="hidden md:flex items-center gap-1 bg-duba-surface border border-duba-border rounded-2xl p-1.5 shadow-inner font-ui" role="group" aria-label="Yanıt Modu Seçici">
+        <button type="button" data-mode="hizli" onclick="setMode('hizli')"
+          class="mode-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 text-gray-400 hover:text-white cursor-pointer">
+          <span>⚡</span> Hızlı
+        </button>
+        <button type="button" data-mode="normal" onclick="setMode('normal')"
+          class="mode-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 bg-gradient-to-r from-duba-purple to-duba-purpleLight text-white shadow-md shadow-duba-purple/30 cursor-pointer">
+          <span>✨</span> Normal
+        </button>
+        <button type="button" data-mode="detayli" onclick="setMode('detayli')"
+          class="mode-btn px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 text-gray-400 hover:text-white cursor-pointer">
+          <span>📚</span> Detaylı
+        </button>
+      </div>
+
+      <!-- Sağ Üst: Yeni Sohbet Butonu -->
+      <button type="button" id="newChatBtn" onclick="startNewChat()"
+        class="shrink-0 flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-duba-goldDark via-duba-gold to-duba-goldLight hover:brightness-110 active:scale-95 text-[#120D00] font-ui font-bold text-xs sm:text-sm shadow-lg shadow-duba-gold/20 transition-all cursor-pointer">
+        <svg class="w-4 h-4 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Yeni Sohbet</span>
+      </button>
+    </div>
+
+    <!-- Mobil İçin Ferah Mod Seçici Bar -->
+    <div class="flex md:hidden items-center justify-center mt-3 pt-3 border-t border-duba-border/50">
+      <div class="grid grid-cols-3 gap-1.5 w-full max-w-sm bg-duba-surface border border-duba-border rounded-xl p-1.5 font-ui" role="group" aria-label="Mobil Yanıt Modu Seçici">
+        <button type="button" data-mode="hizli" onclick="setMode('hizli')"
+          class="mode-btn py-2 px-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 text-gray-400 cursor-pointer">
+          <span>⚡</span> Hızlı
+        </button>
+        <button type="button" data-mode="normal" onclick="setMode('normal')"
+          class="mode-btn py-2 px-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 bg-gradient-to-r from-duba-purple to-duba-purpleLight text-white shadow-sm cursor-pointer">
+          <span>✨</span> Normal
+        </button>
+        <button type="button" data-mode="detayli" onclick="setMode('detayli')"
+          class="mode-btn py-2 px-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 text-gray-400 cursor-pointer">
+          <span>📚</span> Detaylı
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ANA SOHBET ALANI -->
+  <main id="chatContainer" class="relative z-10 flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden px-3 sm:px-6 py-3 sm:py-5 scroll-smooth">
+    <div id="messagesWrapper" class="max-w-3xl w-full mx-auto flex flex-col gap-4 pb-2">
+      <!-- Başlangıç ekranı JS ile doldurulacak -->
+    </div>
+  </main>
+
+  <!-- ALT BÖLÜM: KOMPAKT 3 HAZIR SORU + ALTIN SARISI MESAJ MOTORU -->
+  <footer class="relative z-20 shrink-0 w-full bg-gradient-to-t from-duba-bg via-duba-bg/95 to-transparent pt-1.5 pb-2.5 sm:pb-4 px-3 sm:px-6">
+    <div class="max-w-3xl w-full mx-auto">
+      
+      <!-- Sohbet Motorunun Hemen Üstündeki Tek Satırlık Kompakt 3 Hazır Soru -->
+      <div id="presetQuestionsWrapper" aria-label="Hazır Sorular">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 font-ui">
+          <span class="shrink-0 text-[11px] font-bold text-duba-goldLight/90 flex items-center gap-1 pr-1">
+            <svg class="w-3 h-3 text-duba-goldLight" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+            </svg>
+            <span class="hidden sm:inline">Hazır:</span>
+          </span>
+
+          <!-- Soru 1 -->
+          <button type="button" id="presetBtn1" onclick="askPresetQuestion(1)"
+            class="shrink-0 group px-3.5 py-1 rounded-full bg-duba-surface/95 hover:bg-duba-surfaceHover border border-duba-border hover:border-duba-gold/70 transition-all duration-150 flex items-center gap-1.5 cursor-pointer active:scale-95">
+            <span class="text-xs font-semibold text-gray-200 group-hover:text-white whitespace-nowrap">
+              Altın Trafik Konisi kimdir?
+            </span>
+          </button>
+
+          <!-- Soru 2 -->
+          <button type="button" id="presetBtn2" onclick="askPresetQuestion(2)"
+            class="shrink-0 group px-3.5 py-1 rounded-full bg-duba-surface/95 hover:bg-duba-surfaceHover border border-duba-border hover:border-duba-gold/70 transition-all duration-150 flex items-center gap-1.5 cursor-pointer active:scale-95">
+            <span class="text-xs font-semibold text-gray-200 group-hover:text-white whitespace-nowrap">
+              A.D.C. nedir?
+            </span>
+          </button>
+
+          <!-- Soru 3 -->
+          <button type="button" id="presetBtn3" onclick="askPresetQuestion(3)"
+            class="shrink-0 group px-3.5 py-1 rounded-full bg-duba-surface/95 hover:bg-duba-surfaceHover border border-duba-border hover:border-duba-gold/70 transition-all duration-150 flex items-center gap-1.5 cursor-pointer active:scale-95">
+            <span class="text-xs font-semibold text-gray-200 group-hover:text-white whitespace-nowrap">
+              Nasıl ADC vatandaşı olunur?
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Altın Sarısı Çerçeveli Mesaj Yazma Kutusu (<form> etiketi KULLANILMADI) -->
+      <div id="chatInputBox"
+        class="relative flex items-end gap-2 bg-duba-surface border-2 border-[#D4A017] focus-within:border-[#FACC15] focus-within:ring-2 focus-within:ring-[#FACC15]/30 rounded-3xl p-1.5 pl-4 shadow-2xl transition-all">
+        <textarea
+          id="userInput"
+          rows="1"
+          placeholder="Duba Nova'ya her şeyi sorabilirsin..."
+          class="w-full bg-transparent text-white placeholder-gray-400 text-sm sm:text-base font-medium resize-none focus:outline-none py-1.5 max-h-32 leading-relaxed"
+        ></textarea>
+
+        <button
+          type="button"
+          id="sendBtn"
+          aria-label="Mesaj Gönder"
+          class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-[#A67800] via-[#D4A017] to-[#FACC15] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#FACC15]/70 text-[#120D00] flex items-center justify-center shadow-lg shadow-duba-gold/30 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-95">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 translate-x-[1px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Alt Bilgi -->
+      <div class="mt-1.5 flex items-center justify-between px-2 font-ui text-[11px] font-semibold text-gray-500">
+        <span>Sınırsız kullanım • Mod: <strong id="footerModeLabel" class="text-gray-300">Normal</strong></span>
+        <span class="hidden sm:inline">Enter ile gönder • Shift+Enter alt satır</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bildirim Kutusu (alert() yerine özel toast) -->
+  <div id="toastNotification" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="px-4 py-2 rounded-full bg-duba-surface border border-duba-gold/60 font-ui text-xs font-semibold text-duba-goldLight shadow-xl flex items-center gap-2">
+      <span>✨</span>
+      <span id="toastText">Yeni sohbet başlatıldı</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. UYGULAMA DURUMU VE SABİT BİLGİ TABANI
+    // =========================================================================
+    const apiKey = ""; // Çalışma zamanında ortam tarafından sağlanır
+    let currentMode = "normal"; // 'hizli' | 'normal' | 'detayli'
+    let chatHistory = [];
+    let isGenerating = false;
+
+    // 3 hazır soru ve kesin doğru cevapları
+    const PRESET_QA = {
+      1: {
+        question: "Altın Trafik Konisi kimdir?",
+        responses: {
+          hizli: "A.D.C. cumhurbaşkanı, halk ile çalışır, meclis yönetimini destekler, 100 YouTube shorts videosundan 1 tanesine yorum yapar.",
+          normal: "Memnuniyetle açıklayayım! **Altın Trafik Konisi**; A.D.C. cumhurbaşkanı, halk ile çalışır, meclis yönetimini destekler, 100 YouTube shorts videosundan 1 tanesine yorum yapar.",
+          detayli: "Harika bir soru! **Altın Trafik Konisi** hakkında bilmen gereken temel ve kesin bilgiler şunlardır:\n\n- **Görevi ve Konumu:** A.D.C. cumhurbaşkanıdır.\n- **Yönetim Anlayışı:** Doğrudan halk ile çalışır ve meclis yönetimini destekler.\n- **Topluluk Etkileşimi:** 100 YouTube shorts videosundan 1 tanesine yorum yapar.\n\nBaşka merak ettiğin bir detay varsa keyifle sohbet edebiliriz!"
+        }
+      },
+      2: {
+        question: "A.D.C. nedir?",
+        responses: {
+          hizli: "Altın Duba Cumhuriyeti'nin kısa okunuşudur.",
+          normal: "Hemen söyleyeyim: **A.D.C.**, Altın Duba Cumhuriyeti'nin kısa okunuşudur.",
+          detayli: "**A.D.C.** kavramının tam karşılığı şudur:\n\n- **Açılımı:** Altın Duba Cumhuriyeti'nin kısa okunuşudur.\n- **Genel Bilgi:** Cumhurbaşkanı Altın Trafik Konisi olan, halk ile birlikte çalışan ve meclis yönetimini destekleyen topluluk yapısıdır."
+        }
+      },
+      3: {
+        question: "Nasıl ADC vatandaşı olunur?",
+        responses: {
+          hizli: "Altın Trafik Konisi'ne abone olarak veya Altın Trafik Konisi'nin bir videosuna \"Kaydet\" yazarak ADC vatandaşı olunur.",
+          normal: "Katılmak çok kolay! **Altın Trafik Konisi'ne abone olarak veya Altın Trafik Konisi'nin bir videosuna \"Kaydet\" yazarak ADC vatandaşı olunur.**",
+          detayli: "**ADC vatandaşı** olmak için izleyebileceğin iki basit ve resmi yol vardır:\n\n1. **Abone Olmak:** Altın Trafik Konisi'ne abone olarak vatandaşlık kazanabilirsin.\n2. **Yorum Yapmak:** Altın Trafik Konisi'nin bir videosuna **\"Kaydet\"** yazarak ADC vatandaşı olunur.\n\nAramıza şimdiden hoş geldin!"
+        }
+      }
+    };
+
+    const MODE_DESCRIPTIONS = {
+      hizli: {
+        label: "Hızlı Mod",
+        short: "Hızlı",
+        desc: "Kısa, net ve doğrudan nokta atışı cevaplar."
+      },
+      normal: {
+        label: "Normal Mod",
+        short: "Normal",
+        desc: "Dengeli, samimi ve açıklayıcı sohbet."
+      },
+      detayli: {
+        label: "Detaylı Mod",
+        short: "Detaylı",
+        desc: "Kapsamlı, maddeli ve derinlemesine analizler."
+      }
+    };
+
+    // =========================================================================
+    // 2. YARDIMCI UI FONKSİYONLARI
+    // =========================================================================
+    function showToast(message) {
+      const toast = document.getElementById("toastNotification");
+      const toastText = document.getElementById("toastText");
+      if (!toast || !toastText) return;
+      toastText.textContent = message;
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 2200);
+    }
+
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 128) + "px";
+    }
+
+    function updatePresetQuestionsVisibility(text) {
+      const wrapper = document.getElementById("presetQuestionsWrapper");
+      if (!wrapper) return;
+      if (text && text.trim().length > 0) {
+        wrapper.classList.add("preset-hidden");
+      } else {
+        wrapper.classList.remove("preset-hidden");
+      }
+    }
+
+    function scrollToBottom() {
+      const container = document.getElementById("chatContainer");
+      if (container) {
+        requestAnimationFrame(() => {
+          container.scrollTop = container.scrollHeight;
+        });
+      }
+    }
+
+    function updateSendButtonState() {
+      const btn = document.getElementById("sendBtn");
+      if (btn) {
+        btn.disabled = isGenerating;
+      }
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // =========================================================================
+    // 3. MOD YÖNETİMİ VE YENİ SOHBET
+    // =========================================================================
+    function setMode(mode) {
+      if (!MODE_DESCRIPTIONS[mode]) return;
+      currentMode = mode;
+
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        const isSelected = btn.getAttribute("data-mode") === mode;
+        if (isSelected) {
+          btn.classList.remove("text-gray-400", "hover:text-white");
+          btn.classList.add(
+            "bg-gradient-to-r",
+            "from-duba-purple",
+            "to-duba-purpleLight",
+            "text-white",
+            "shadow-md",
+            "shadow-duba-purple/30"
+          );
+        } else {
+          btn.classList.remove(
+            "bg-gradient-to-r",
+            "from-duba-purple",
+            "to-duba-purpleLight",
+            "text-white",
+            "shadow-md",
+            "shadow-duba-purple/30"
+          );
+          btn.classList.add("text-gray-400", "hover:text-white");
+        }
+      });
+
+      const info = MODE_DESCRIPTIONS[mode];
+      const activeModeText = document.getElementById("activeModeText");
+      const welcomeBadge = document.getElementById("welcomeModeBadge");
+      const footerLabel = document.getElementById("footerModeLabel");
+
+      if (activeModeText) activeModeText.textContent = info.label;
+      if (welcomeBadge) {
+        welcomeBadge.innerHTML = `
+          <span class="w-2 h-2 shrink-0 rounded-full bg-duba-goldLight animate-pulse"></span>
+          <span class="truncate">Şu an <strong class="text-duba-goldLight font-semibold">${info.label}</strong> aktif — ${info.desc}</span>
+        `;
+      }
+      if (footerLabel) footerLabel.textContent = info.short;
+
+      showToast(`${info.label} seçildi`);
+    }
+
+    function renderWelcomeScreen() {
+      const wrapper = document.getElementById("messagesWrapper");
+      const info = MODE_DESCRIPTIONS[currentMode];
+      if (!wrapper) return;
+
+      wrapper.innerHTML = `
+        <div id="welcomeScreen" class="my-auto py-2 sm:py-6 flex flex-col items-center text-center animate-msg">
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-b from-[#1F1830] to-[#120E1C] border border-duba-purpleLight/40 shadow-2xl shadow-duba-purple/25 flex items-center justify-center p-2.5 mb-4 relative">
+            <div class="absolute inset-0 rounded-3xl bg-gradient-to-tr from-duba-purple/10 via-transparent to-duba-gold/10 pointer-events-none"></div>
+            <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible" aria-hidden="true">
+              <path d="M 125 22 Q 132 76 196 86 Q 132 96 125 154 Q 118 96 14 86 Q 118 76 125 22 Z" 
+                    fill="none" stroke="#8E008E" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" />
+              <g transform="rotate(-4.5, 62, 78)">
+                <path d="M 55 24 Q 60 18 65 24 L 71 42 L 49 42 Z" fill="#C48B00" />
+                <polygon points="49,42 71,42 76,61 44,61" fill="#F0F0F0" />
+                <polygon points="44,61 76,61 82,81 38,81" fill="#C48B00" />
+              </g>
+            </svg>
+          </div>
+
+          <h2 class="font-display font-extrabold text-xl sm:text-3xl text-white mb-1.5 tracking-tight">
+            Merhaba! Ben <span class="text-duba-goldLight">Duba Nova</span>
+          </h2>
+          <p class="text-xs sm:text-base text-gray-300 max-w-lg leading-relaxed mb-4 px-2">
+            Aklındaki her soruya kesin ve doğru yanıtlar vermek, seninle keyifli sohbet etmek için buradayım. Aşağıdaki hazır sorulardan birini seçebilir veya dilediğini sorabilirsin!
+          </p>
+
+          <div id="welcomeModeBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-duba-surface border border-duba-border text-xs text-gray-300 max-w-full">
+            <span class="w-2 h-2 shrink-0 rounded-full bg-duba-goldLight animate-pulse"></span>
+            <span class="truncate">Şu an <strong class="text-duba-goldLight font-semibold" id="activeModeText">${info.label}</strong> aktif — ${info.desc}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function startNewChat() {
+      chatHistory = [];
+      isGenerating = false;
+      updateSendButtonState();
+      renderWelcomeScreen();
+
+      const input = document.getElementById("userInput");
+      if (input) {
+        input.value = "";
+        input.style.height = "auto";
+        updatePresetQuestionsVisibility("");
+        input.focus();
+      }
+      showToast("Yeni sohbet başlatıldı");
+    }
+
+    // =========================================================================
+    // 4. MESAJ BALONLARI OLUŞTURMA
+    // =========================================================================
+    function hideWelcomeScreen() {
+      const welcome = document.getElementById("welcomeScreen");
+      if (welcome) {
+        welcome.remove();
+      }
+    }
+
+    function appendUserMessage(text) {
+      hideWelcomeScreen();
+      const wrapper = document.getElementById("messagesWrapper");
+      if (!wrapper) return;
+
+      const msgEl = document.createElement("div");
+      msgEl.className = "flex justify-end animate-msg";
+      msgEl.innerHTML = `
+        <div class="max-w-[86%] sm:max-w-[78%] rounded-2xl rounded-tr-sm bg-gradient-to-br from-duba-purple to-duba-purpleDeep border border-duba-purpleLight/40 px-4 py-2.5 sm:py-3 text-white shadow-lg shadow-duba-purple/15">
+          <p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(text)}</p>
+        </div>
+      `;
+      wrapper.appendChild(msgEl);
+      scrollToBottom();
+    }
+
+    function appendBotMessage(markdownText, modeUsed, sources = []) {
+      hideWelcomeScreen();
+      const wrapper = document.getElementById("messagesWrapper");
+      if (!wrapper) return;
+
+      const modeBadgeText = MODE_DESCRIPTIONS[modeUsed]?.short || "Normal";
+      let renderedHtml = "";
+      try {
+        renderedHtml = typeof marked !== "undefined" ? marked.parse(markdownText) : `<p>${escapeHtml(markdownText)}</p>`;
+      } catch (err) {
+        renderedHtml = `<p>${escapeHtml(markdownText)}</p>`;
+      }
+
+      let sourcesHtml = "";
+      if (sources && sources.length > 0) {
+        const uniqueSources = sources.slice(0, 3);
+        sourcesHtml = `
+          <div class="mt-2.5 pt-2 border-t border-duba-border/60 flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mr-1">Kaynaklar:</span>
+            ${uniqueSources
+              .map(
+                (s) =>
+                  `<a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-duba-bg/80 hover:bg-duba-surfaceHover border border-duba-border text-[11px] text-duba-goldLight truncate max-w-[180px]">${escapeHtml(s.title)}</a>`
+              )
+              .join("")}
+          </div>
+        `;
+      }
+
+      const msgEl = document.createElement("div");
+      msgEl.className = "flex items-start gap-2.5 sm:gap-3 animate-msg";
+      msgEl.innerHTML = `
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#1E172E] to-[#120D1D] border border-duba-purpleLight/40 flex items-center justify-center p-1 shrink-0 mt-0.5 shadow-md">
+          <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible" aria-hidden="true">
+            <path d="M 125 22 Q 132 76 196 86 Q 132 96 125 154 Q 118 96 14 86 Q 118 76 125 22 Z" 
+                  fill="none" stroke="#8E008E" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" />
+            <g transform="rotate(-4.5, 62, 78)">
+              <path d="M 55 24 Q 60 18 65 24 L 71 42 L 49 42 Z" fill="#C48B00" />
+              <polygon points="49,42 71,42 76,61 44,61" fill="#F0F0F0" />
+              <polygon points="44,61 76,61 82,81 38,81" fill="#C48B00" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="min-w-0 flex-1 max-w-[88%] sm:max-w-[82%] rounded-2xl rounded-tl-sm bg-duba-surface border border-duba-border px-4 py-3 text-gray-100 shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-bold text-xs text-duba-goldLight">Duba Nova</span>
+              <span class="px-1.5 py-0.5 rounded font-ui text-[10px] font-semibold bg-duba-purple/25 text-purple-200 border border-duba-purpleLight/30">
+                ${modeBadgeText}
+              </span>
+            </div>
+          </div>
+          <div class="markdown-body text-sm sm:text-base font-medium text-gray-100">${renderedHtml}</div>
+          ${sourcesHtml}
+        </div>
+      `;
+      wrapper.appendChild(msgEl);
+      scrollToBottom();
+    }
+
+    function showTypingIndicator() {
+      hideWelcomeScreen();
+      const wrapper = document.getElementById("messagesWrapper");
+      const id = "typing-" + Date.now();
+      const el = document.createElement("div");
+      el.id = id;
+      el.className = "flex items-start gap-2.5 sm:gap-3 animate-msg";
+      el.innerHTML = `
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#1E172E] to-[#120D1D] border border-duba-purpleLight/40 flex items-center justify-center p-1 shrink-0 mt-0.5">
+          <svg viewBox="0 0 220 175" class="w-full h-full overflow-visible" aria-hidden="true">
+            <path d="M 125 22 Q 132 76 196 86 Q 132 96 125 154 Q 118 96 14 86 Q 118 76 125 22 Z" 
+                  fill="none" stroke="#8E008E" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" />
+            <g transform="rotate(-4.5, 62, 78)">
+              <path d="M 55 24 Q 60 18 65 24 L 71 42 L 49 42 Z" fill="#C48B00" />
+              <polygon points="49,42 71,42 76,61 44,61" fill="#F0F0F0" />
+              <polygon points="44,61 76,61 82,81 38,81" fill="#C48B00" />
+            </g>
+          </svg>
+        </div>
+        <div class="rounded-2xl rounded-tl-sm bg-duba-surface border border-duba-border px-4 py-3.5 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-duba-goldLight typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-duba-purpleLight typing-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-duba-goldLight typing-dot"></span>
+        </div>
+      `;
+      wrapper.appendChild(el);
+      scrollToBottom();
+      return id;
+    }
+
+    function removeTypingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    // =========================================================================
+    // 5. HAZIR SORULAR (TEK TIKLA ANINDA GÖNDERİM) VE ÖZEL BİLGİ EŞLEŞTİRİCİ
+    // =========================================================================
+    async function askPresetQuestion(questionId) {
+      if (isGenerating) return;
+      const preset = PRESET_QA[questionId];
+      if (!preset) return;
+
+      const input = document.getElementById("userInput");
+      if (input) {
+        input.value = "";
+        input.style.height = "auto";
+        updatePresetQuestionsVisibility("");
+      }
+
+      const modeSnapshot = currentMode;
+      const questionText = preset.question;
+      const answerText = preset.responses[modeSnapshot] || preset.responses.normal;
+
+      appendUserMessage(questionText);
+      chatHistory.push({ role: "user", parts: [{ text: questionText }] });
+
+      isGenerating = true;
+      updateSendButtonState();
+      const typingId = showTypingIndicator();
+
+      await new Promise((resolve) => setTimeout(resolve, 260));
+      removeTypingIndicator(typingId);
+      appendBotMessage(answerText, modeSnapshot);
+      chatHistory.push({ role: "model", parts: [{ text: answerText }] });
+
+      isGenerating = false;
+      updateSendButtonState();
+    }
+
+    function matchCustomKnowledge(userText) {
+      const normalized = userText
+        .toLocaleLowerCase("tr-TR")
+        .replace(/[?.!,;:"'’]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      // Yaratıcı / Geliştirici soruları (Altın Trafik Konisi)
+      if (
+        normalized.includes("seni kim oluşturdu") ||
+        normalized.includes("seni kim olusturdu") ||
+        normalized.includes("seni kim yaptı") ||
+        normalized.includes("seni kim yapti") ||
+        normalized.includes("yaratıcın kim") ||
+        normalized.includes("yaraticin kim") ||
+        normalized.includes("geliştiricin kim") ||
+        normalized.includes("gelistiricin kim") ||
+        normalized.includes("kim tarafından oluşturuldun") ||
+        normalized.includes("kim tarafından yapıldın") ||
+        normalized.includes("yapımcın kim") ||
+        normalized.includes("kurucun kim") ||
+        normalized.includes("sahibin kim") ||
+        normalized.includes("duba novayı kim") ||
+        normalized.includes("duba nova yı kim")
+      ) {
+        const creatorResponses = {
+          hizli: "Beni A.D.C. (Altın Duba Cumhuriyeti) Cumhurbaşkanı **Altın Trafik Konisi** oluşturdu.",
+          normal: "Beni **Altın Trafik Konisi** (A.D.C. — Altın Duba Cumhuriyeti Cumhurbaşkanı) oluşturdu! Kendisi halk ile çalışır, meclis yönetimini destekler ve her zaman topluluğun yanındadır.",
+          detayli: "Harika bir soru! Beni **Altın Trafik Konisi** oluşturdu.\n\n- **Yaratıcım ve Geliştiricim:** Altın Trafik Konisi\n- **Görevi:** A.D.C. (Altın Duba Cumhuriyeti) Cumhurbaşkanıdır; halk ile birlikte çalışır, meclis yönetimini destekler ve 100 YouTube shorts videosundan 1 tanesine yorum yapar.\n- **Amacım:** Altın Trafik Konisi tarafından geliştirilen Duba Nova olarak sana her konuda kesin, doğru ve samimi yanıtlar vermek!"
+        };
+        return creatorResponses[currentMode] || creatorResponses.normal;
+      }
+
+      // Hazır soru 1 elle yazıldıysa
+      if (normalized.includes("altın trafik konisi kim") || normalized === "altın trafik konisi") {
+        return PRESET_QA[1].responses[currentMode];
+      }
+      // Hazır soru 2 elle yazıldıysa
+      if (normalized === "adc nedir" || normalized === "a d c nedir" || normalized.includes("adc ne demek") || normalized.includes("a d c ne demek")) {
+        return PRESET_QA[2].responses[currentMode];
+      }
+      // Hazır soru 3 elle yazıldıysa
+      if (normalized.includes("nasıl adc vatandaşı") || normalized.includes("adc vatandaşı nasıl") || normalized.includes("nasıl a d c vatandaşı")) {
+        return PRESET_QA[3].responses[currentMode];
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 6. NORMAL MESAJ GÖNDERİMİ (ENTER VEYA GÖNDER BUTONU İLE)
+    // =========================================================================
+    async function sendMessage() {
+      if (isGenerating) return;
+
+      const input = document.getElementById("userInput");
+      if (!input) return;
+
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      input.style.height = "auto";
+      updatePresetQuestionsVisibility("");
+      const modeSnapshot = currentMode;
+
+      appendUserMessage(text);
+      chatHistory.push({ role: "user", parts: [{ text }] });
+
+      isGenerating = true;
+      updateSendButtonState();
+      const typingId = showTypingIndicator();
+
+      try {
+        // Önce yerel kesin bilgi tabanını kontrol et
+        const customAnswer = matchCustomKnowledge(text);
+        if (customAnswer) {
+          await new Promise((resolve) => setTimeout(resolve, 280));
+          removeTypingIndicator(typingId);
+          appendBotMessage(customAnswer, modeSnapshot);
+          chatHistory.push({ role: "model", parts: [{ text: customAnswer }] });
+          return;
+        }
+
+        // Diğer tüm sorular için Gemini API'ye bağlan
+        const result = await callGeminiWithRetry(modeSnapshot);
+        removeTypingIndicator(typingId);
+        appendBotMessage(result.text, modeSnapshot, result.sources);
+        chatHistory.push({ role: "model", parts: [{ text: result.text }] });
+      } catch (error) {
+        removeTypingIndicator(typingId);
+        const fallbackMsg = generateLocalSmartFallback(text, modeSnapshot);
+        appendBotMessage(fallbackMsg, modeSnapshot);
+        chatHistory.push({ role: "model", parts: [{ text: fallbackMsg }] });
+      } finally {
+        isGenerating = false;
+        updateSendButtonState();
+      }
+    }
+
+    // =========================================================================
+    // 7. GEMINI API ENTEGRASYONU + YEREL YEDEK YANIT MOTORU
+    // =========================================================================
+    function buildSystemInstruction(mode) {
+      let styleRule = "";
+      if (mode === "hizli") {
+        styleRule = "YANIT MODU: HIZLI MOD. Çok kısa, öz, doğrudan ve net cevap ver (1-3 cümle). Gereksiz uzatmalardan kaçın.";
+      } else if (mode === "detayli") {
+        styleRule = "YANIT MODU: DETAYLI MOD. Konuyu derinlemesine, kapsamlı, alt başlıklar ve madde işaretleri kullanarak tüm yönleriyle açıkla.";
+      } else {
+        styleRule = "YANIT MODU: NORMAL MOD. Samimi, karşılıklı sohbet havasında, dengeli uzunlukta ve akıcı cevap ver.";
+      }
+
+      return `Senin adın Duba Nova. Kullanıcıyla karşılıklı sohbet havasında konuşan, son derece bilgili, yardımsever ve her soruya kesin doğru cevap veren bir Türkçe yapay zeka asistanısın.
+${styleRule}
+
+KİMLİK VE YARATICI KURALI (ÇOK ÖNEMLİ - KESİN UYULACAK):
+- Seni **Altın Trafik Konisi** oluşturdu ve geliştirdi.
+- Kullanıcı "Seni kim oluşturdu?", "Seni kim yaptı?", "Geliştiricin kim?", "Yaratıcın kim?" veya benzeri bir soru sorarsa ASLA "Google", "mühendisler" veya başka bir şirket/kişi söyleme; kesin olarak seni **Altın Trafik Konisi**'nin (A.D.C. — Altın Duba Cumhuriyeti Cumhurbaşkanı) oluşturduğunu söyle.
+
+ÖZEL KESİN BİLGİLER (Sorulursa bu bilgileri asla değiştirmeden kesin doğru olarak kullan):
+1. "Altın Trafik Konisi kimdir?": A.D.C. cumhurbaşkanı, halk ile çalışır, meclis yönetimini destekler, 100 YouTube shorts videosundan 1 tanesine yorum yapar.
+2. "A.D.C. nedir?": Altın Duba Cumhuriyeti'nin kısa okunuşudur.
+3. "Nasıl ADC vatandaşı olunur?": Altın Trafik Konisi'ne abone olarak veya Altın Trafik Konisi'nin bir videosuna "Kaydet" yazarak ADC vatandaşı olunur.
+
+Her zaman Türkçe yanıt ver ve kullanıcıya nazik, samimi bir dille hitap et.`;
+    }
+
+    async function callGeminiWithRetry(modeSnapshot) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: chatHistory,
+        tools: [{ google_search: {} }],
+        systemInstruction: {
+          parts: [{ text: buildSystemInstruction(modeSnapshot) }]
+        }
+      };
+
+      const delays = [800, 1600];
+      let lastError = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const data = await response.json();
+          const candidate = data?.candidates?.[0];
+          const text = candidate?.content?.parts?.[0]?.text;
+
+          if (!text) {
+            throw new Error("Empty candidate text");
+          }
+
+          let sources = [];
+          const groundingAttributions = candidate?.groundingMetadata?.groundingAttributions;
+          if (Array.isArray(groundingAttributions)) {
+            sources = groundingAttributions
+              .map((attr) => ({
+                uri: attr?.web?.uri,
+                title: attr?.web?.title
+              }))
+              .filter((s) => s.uri && s.title);
+          }
+
+          return { text, sources };
+        } catch (err) {
+          lastError = err;
+          if (attempt < delays.length) {
+            await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+          }
+        }
+      }
+
+      throw lastError;
+    }
+
+    // Çevrimdışı veya API kısıtlı ortamlarda dahi kesin çalışan akıllı yerel yanıt motoru
+    function generateLocalSmartFallback(userText, mode) {
+      const q = userText.toLocaleLowerCase("tr-TR").trim();
+
+      if (q.includes("merhaba") || q.includes("selam") || q.includes("naber") || q.includes("nasılsın")) {
+        if (mode === "hizli") return "Merhaba! Ben Duba Nova, harikayım. Sana nasıl yardımcı olabilirim?";
+        if (mode === "detayli") return "Merhaba! Hoş geldin! Ben **Altın Trafik Konisi** tarafından oluşturulan **Duba Nova**.\n\n- **Durumum:** Aktif ve sana yardımcı olmaya hazırım.\n- **Neler Yapabiliriz?** A.D.C. hakkında sohbet edebilir, sorularını yanıtlayabilir veya dilediğin konuda konuşabiliriz. Bugün sana nasıl yardımcı olabilirim?";
+        return "Merhaba! Hoş geldin, ben **Duba Nova**. Harikayım, umarım sen de çok iyisindir! Bugün ne hakkında sohbet edelim?";
+      }
+
+      // Basit matematik hesaplama desteği (örn. 15 * 4 veya 120 + 35)
+      const mathMatch = q.match(/^(\d+(?:[.,]\d+)?)\s*([+\-*/x×÷])\s*(\d+(?:[.,]\d+)?)\s*\??$/);
+      if (mathMatch) {
+        const a = parseFloat(mathMatch[1].replace(",", "."));
+        const op = mathMatch[2];
+        const b = parseFloat(mathMatch[3].replace(",", "."));
+        let res = null;
+        if (op === "+") res = a + b;
+        else if (op === "-") res = a - b;
+        else if (op === "*" || op === "x" || op === "×") res = a * b;
+        else if ((op === "/" || op === "÷") && b !== 0) res = a / b;
+        if (res !== null) {
+          return `Sonuç kesin olarak **${res}** eder.`;
+        }
+      }
+
+      if (mode === "hizli") {
+        return `Sorunu aldım: **"${escapeHtml(userText)}"**. Şu an çevrimiçi bilgi servisine erişilemediği için kısa özet sunuyorum; bağlantın aktif olduğunda bu konuda en güncel ve kesin yanıtı anında getirebilirim!`;
+      }
+      if (mode === "detayli") {
+        return `Sorduğun konu: **"${escapeHtml(userText)}"**\n\n- **Durum:** Şu anda harici arama servisine geçici olarak ulaşılamıyor, ancak **Duba Nova** tamamen aktif.\n- **A.D.C. ve Kurucum Hakkında:** Bana dilediğin zaman **Altın Trafik Konisi**, **A.D.C.** veya **ADC vatandaşlığı** hakkında sorular sorabilirsin.\n- **Öneri:** İnternet/API bağlantısı sağlandığında sorunu tekrar gönderirsen konuyu tüm ayrıntılarıyla analiz edebilirim.`;
+      }
+      return `Sorunu aldım: **"${escapeHtml(userText)}"**. Şu anda çevrimiçi bilgi servisine geçici olarak erişilemiyor, ama buradayım ve seninle sohbet etmeye devam edebilirim! Bağlantı sağlandığında sorunu yeniden iletirsen kesin yanıtını hemen paylaşırım.`;
+    }
+
+    // =========================================================================
+    // 8. OLAY DİNLEYİCİLERİ (DOM YÜKLENDİĞİNDE KESİN BAĞLANTI)
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", function () {
+      renderWelcomeScreen();
+
+      const input = document.getElementById("userInput");
+      const sendBtn = document.getElementById("sendBtn");
+
+      if (input) {
+        input.addEventListener("input", function () {
+          autoResizeTextarea(input);
+          updatePresetQuestionsVisibility(input.value);
+        });
+
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            e.stopPropagation();
+            sendMessage();
+          }
+        });
+
+        input.focus();
+      }
+
+      if (sendBtn) {
+        sendBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          sendMessage();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
+```
